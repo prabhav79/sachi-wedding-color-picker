@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sachi's Wedding — Lehenga Colour Picker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f0e0d;
+            --surface: #1a1917;
+            --surface2: #252420;
+            --border: #3a3832;
+            --text: #f5f0e8;
+            --text-muted: #a09a8c;
+            --accent-gold: #c9a96e;
+            --accent-rose: #d4a0a0;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 20% 0%, rgba(201,169,110,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 100%, rgba(212,160,160,0.05) 0%, transparent 50%);
+            pointer-events: none;
+        }
+        .container { max-width: 1100px; margin: 0 auto; padding: 40px 24px; position: relative; z-index: 1; }
+
+        /* Header */
+        header { text-align: center; margin-bottom: 48px; }
+        header .tag {
+            display: inline-block; font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+            color: var(--accent-gold); border: 1px solid rgba(201,169,110,0.3);
+            padding: 6px 18px; border-radius: 20px; margin-bottom: 20px;
+        }
+        header h1 {
+            font-family: 'Playfair Display', serif; font-size: clamp(28px,5vw,42px); font-weight: 600;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, #f5f0e8, var(--accent-gold));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        header p { font-size: 15px; color: var(--text-muted); max-width: 520px; margin: 0 auto; line-height: 1.6; }
+
+        /* Grid */
+        .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+        @media (max-width: 860px) { .main-grid { grid-template-columns: 1fr; } }
+
+        /* Preview panel */
+        .preview-panel {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 20px; padding: 28px 28px 24px; position: sticky; top: 24px;
+        }
+        .preview-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .preview-header h2 { font-family: 'Playfair Display', serif; font-size: 16px; color: var(--accent-gold); }
+        .color-badge { display: flex; align-items: center; gap: 8px; }
+        .color-badge .dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.15); transition: background 0.4s; }
+        .color-badge .label { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 600; }
+        .color-badge .hex { font-size: 11px; font-family: monospace; color: var(--text-muted); }
+
+        /* Carousel */
+        .carousel { position: relative; width: 100%; border-radius: 14px; overflow: hidden; background: #111; aspect-ratio: 3/4; margin-bottom: 16px; }
+        .carousel-track { display: flex; height: 100%; transition: transform 0.4s cubic-bezier(0.25,0.8,0.25,1); will-change: transform; }
+        .carousel-track.dragging { transition: none; }
+        .carousel-slide { flex: 0 0 100%; height: 100%; position: relative; overflow: hidden; }
+        .carousel-slide canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .carousel-slide .slide-label {
+            position: absolute; bottom: 12px; left: 12px;
+            background: rgba(0,0,0,0.55); backdrop-filter: blur(8px);
+            color: #fff; font-size: 11px; padding: 5px 12px; border-radius: 8px; z-index: 3;
+        }
+        .carousel-arrow {
+            position: absolute; top: 50%; transform: translateY(-50%);
+            width: 42px; height: 42px; border-radius: 50%; border: none;
+            background: rgba(0,0,0,0.45); backdrop-filter: blur(6px);
+            color: #fff; font-size: 20px; cursor: pointer; z-index: 5;
+            display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+        }
+        .carousel-arrow:hover { background: rgba(0,0,0,0.7); transform: translateY(-50%) scale(1.08); }
+        .carousel-arrow.prev { left: 10px; }
+        .carousel-arrow.next { right: 10px; }
+        .slide-counter {
+            position: absolute; top: 12px; right: 12px;
+            background: rgba(0,0,0,0.5); backdrop-filter: blur(6px);
+            color: #fff; font-size: 12px; padding: 4px 10px; border-radius: 6px; z-index: 5; font-family: monospace;
+        }
+        .carousel-dots { display: flex; justify-content: center; gap: 8px; margin-bottom: 16px; }
+        .carousel-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.2); border: none; cursor: pointer; transition: all 0.3s; padding: 0; }
+        .carousel-dot.active { background: var(--accent-gold); width: 24px; border-radius: 4px; }
+
+        /* Loading spinner */
+        .loading-overlay {
+            position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+            background: rgba(15,14,13,0.85); z-index: 10; transition: opacity 0.4s;
+        }
+        .loading-overlay.hidden { opacity: 0; pointer-events: none; }
+        .spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--accent-gold); border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-text { color: var(--text-muted); font-size: 13px; margin-top: 12px; }
+
+        .style-note { background: var(--surface2); border-radius: 12px; padding: 16px; font-size: 13px; color: var(--text-muted); line-height: 1.6; text-align: left; border: 1px solid var(--border); }
+        .style-note strong { color: var(--accent-gold); }
+
+        /* Controls */
+        .controls-panel { display: flex; flex-direction: column; gap: 24px; }
+        .section-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 24px; }
+        .section-card h3 { font-family: 'Playfair Display', serif; font-size: 16px; margin-bottom: 4px; }
+        .section-card .subtitle { font-size: 12px; color: var(--text-muted); margin-bottom: 18px; }
+        .preset-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .preset-btn {
+            display: flex; align-items: center; gap: 12px;
+            background: var(--surface2); border: 2px solid transparent; border-radius: 12px;
+            padding: 12px 14px; cursor: pointer; transition: all 0.3s ease; text-align: left;
+        }
+        .preset-btn:hover { border-color: rgba(201,169,110,0.3); transform: translateY(-1px); }
+        .preset-btn.active { border-color: var(--accent-gold); background: rgba(201,169,110,0.08); box-shadow: 0 0 16px rgba(201,169,110,0.08); }
+        .preset-swatch { width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.1); }
+        .preset-label { font-size: 13px; font-weight: 500; color: var(--text); line-height: 1.3; }
+        .preset-label small { display: block; font-weight: 300; font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+        .picker-row { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+        .color-input-wrapper { position: relative; width: 52px; height: 52px; border-radius: 12px; overflow: hidden; border: 2px solid var(--border); cursor: pointer; flex-shrink: 0; }
+        .color-input-wrapper input[type="color"] { width: 76px; height: 76px; border: none; cursor: pointer; position: absolute; top: -12px; left: -12px; }
+        .hex-input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 13px 14px; font-size: 15px; color: var(--text); font-family: monospace; outline: none; transition: border-color 0.2s; }
+        .hex-input:focus { border-color: var(--accent-gold); }
+
+        .slider-group { margin-bottom: 12px; }
+        .slider-group label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 5px; }
+        .slider-group input[type="range"] { width: 100%; height: 6px; border-radius: 3px; -webkit-appearance: none; appearance: none; outline: none; cursor: pointer; }
+        .slider-group input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--text); border: 2px solid var(--accent-gold); cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+        #hueSlider { background: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000); }
+        #satSlider { background: linear-gradient(to right, #888, var(--accent-rose)); }
+        #lightSlider { background: linear-gradient(to right, #000, #888, #fff); }
+        #sensitivitySlider { background: linear-gradient(to right, rgba(201,169,110,0.2), var(--accent-gold)); }
+
+        .jewel-options { display: flex; gap: 8px; flex-wrap: wrap; }
+        .jewel-btn { display: flex; align-items: center; gap: 7px; background: var(--surface2); border: 1.5px solid transparent; border-radius: 10px; padding: 9px 12px; cursor: pointer; transition: all 0.25s; font-size: 12px; color: var(--text); }
+        .jewel-btn:hover { border-color: rgba(201,169,110,0.3); }
+        .jewel-btn.active { border-color: var(--accent-gold); background: rgba(201,169,110,0.08); }
+        .jewel-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); }
+
+        /* Reference */
+        .reference-section { margin-top: 48px; }
+        .reference-section h2 { font-family: 'Playfair Display', serif; font-size: 22px; text-align: center; margin-bottom: 8px; }
+        .reference-section .subtitle { text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 24px; }
+        .ref-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; }
+        .ref-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; transition: all 0.3s; cursor: pointer; }
+        .ref-card:hover { transform: translateY(-3px); box-shadow: 0 6px 24px rgba(0,0,0,0.3); border-color: var(--accent-gold); }
+        .ref-card img { width: 100%; aspect-ratio: 3/4; object-fit: cover; }
+        .ref-card .ref-info { padding: 14px; }
+        .ref-card .ref-info h4 { font-family: 'Playfair Display', serif; font-size: 14px; margin-bottom: 4px; }
+        .ref-card .ref-info p { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+        .ref-card .ref-swatch-row { display: flex; gap: 5px; margin-top: 8px; }
+        .ref-card .ref-swatch-row span { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.15); }
+
+        .reco-banner { background: linear-gradient(135deg, rgba(201,169,110,0.1), rgba(212,160,160,0.08)); border: 1px solid rgba(201,169,110,0.2); border-radius: 16px; padding: 24px 28px; margin-top: 48px; text-align: center; }
+        .reco-banner h3 { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--accent-gold); margin-bottom: 10px; }
+        .reco-banner p { font-size: 14px; color: var(--text-muted); line-height: 1.7; max-width: 700px; margin: 0 auto; }
+        footer { text-align: center; margin-top: 60px; padding: 24px; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border); }
+        footer span { color: var(--accent-rose); }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div class="tag">20th Feb 2027 · Centrum</div>
+        <h1>Sachi's Wedding — Lehenga Colour Studio</h1>
+        <p>Swipe through the actual lehenga photos — only the fabric changes colour, everything else stays untouched.</p>
+    </header>
+
+    <div class="main-grid">
+        <!-- ═══ Left: Preview ═══ -->
+        <div class="preview-panel">
+            <div class="preview-header">
+                <h2>Your Lehenga</h2>
+                <div class="color-badge">
+                    <div class="dot" id="badgeDot" style="background:#FFFFF0"></div>
+                    <div>
+                        <div class="label" id="colorName">Ivory</div>
+                        <div class="hex" id="hexDisplay">#FFFFF0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="carousel" id="carousel">
+                <div class="loading-overlay" id="loadingOverlay">
+                    <div style="text-align:center">
+                        <div class="spinner"></div>
+                        <div class="loading-text" id="loadingText">Loading images…</div>
+                    </div>
+                </div>
+                <div class="slide-counter" id="slideCounter">1 / 5</div>
+                <div class="carousel-track" id="carouselTrack">
+                    <div class="carousel-slide" data-src="lehenga_1.jpg"><canvas></canvas><div class="slide-label">Embroidery Detail</div></div>
+                    <div class="carousel-slide" data-src="lehenga_2.jpg"><canvas></canvas><div class="slide-label">Full Skirt</div></div>
+                    <div class="carousel-slide" data-src="lehenga_3.jpg"><canvas></canvas><div class="slide-label">Dupatta / Fabric</div></div>
+                    <div class="carousel-slide" data-src="lehenga_4.jpg"><canvas></canvas><div class="slide-label">Dupatta Spread</div></div>
+                    <div class="carousel-slide" data-src="lehenga_5.jpg"><canvas></canvas><div class="slide-label">Full Bridal Look ✨</div></div>
+                </div>
+                <button class="carousel-arrow prev" id="prevBtn">‹</button>
+                <button class="carousel-arrow next" id="nextBtn">›</button>
+            </div>
+            <div class="carousel-dots" id="carouselDots"></div>
+
+            <div class="style-note" id="styleNote">
+                <strong>Styling Tip:</strong> Ivory keeps the lehenga closest to its current white chikankari charm. Pair with ruby maroon jewellery and a contrast dupatta for a regal, classic bridal look.
+            </div>
+        </div>
+
+        <!-- ═══ Right: Controls ═══ -->
+        <div class="controls-panel">
+            <div class="section-card">
+                <h3>Curated Colour Options</h3>
+                <p class="subtitle">Based on the wedding decor & Akshita's shortlist</p>
+                <div class="preset-grid" id="presetGrid"></div>
+            </div>
+
+            <div class="section-card">
+                <h3>Custom Colour Explorer</h3>
+                <p class="subtitle">Pick any shade — only the lehenga fabric changes</p>
+                <div class="picker-row">
+                    <div class="color-input-wrapper"><input type="color" id="colorPicker" value="#FFFFF0"></div>
+                    <input type="text" class="hex-input" id="hexInput" value="#FFFFF0" placeholder="#RRGGBB" maxlength="7">
+                </div>
+                <div class="slider-group">
+                    <label><span>Hue</span><span id="hueVal">60°</span></label>
+                    <input type="range" id="hueSlider" min="0" max="360" value="60">
+                </div>
+                <div class="slider-group">
+                    <label><span>Saturation</span><span id="satVal">50%</span></label>
+                    <input type="range" id="satSlider" min="0" max="100" value="50">
+                </div>
+                <div class="slider-group">
+                    <label><span>Lightness</span><span id="lightVal">85%</span></label>
+                    <input type="range" id="lightSlider" min="30" max="97" value="85">
+                </div>
+                <div class="slider-group">
+                    <label><span>Tint Sensitivity</span><span id="sensVal">55%</span></label>
+                    <input type="range" id="sensitivitySlider" min="15" max="85" value="55">
+                </div>
+                <p style="font-size:11px;color:var(--text-muted);margin-top:4px">↑ Adjust if the tint bleeds onto background or misses fabric edges</p>
+            </div>
+
+            <div class="section-card">
+                <h3>Jewellery & Dupatta Accent</h3>
+                <p class="subtitle">Visualise accent pairings</p>
+                <div class="jewel-options" id="jewelOptions"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reference images -->
+    <div class="reference-section">
+        <h2>Reference Inspiration</h2>
+        <p class="subtitle">AI-generated references — click to apply that colour</p>
+        <div class="ref-grid" id="refGrid"></div>
+    </div>
+
+    <div class="reco-banner">
+        <h3>💡 My Recommendation</h3>
+        <p>Given the <strong>chikankari embroidery on georgette</strong>, my top pick is <strong>Powder Pink</strong> — the white threadwork pops beautifully against blush, and it photographs dreamily. Runner-up: <strong>Ivory + Ruby Maroon jewellery</strong> for a classic, regal vibe.</p>
+    </div>
+    <footer>Made with <span>♥</span> for Sachi's Wedding · 20th Feb 2027</footer>
+</div>
+
+<script>
+/* ═══ DATA ═══ */
+const presets = [
+    { name:'Ivory', hex:'#FFFFF0', sub:'Classic & pristine', note:'<strong>Styling Tip:</strong> Ivory keeps the lehenga closest to its current white chikankari charm. Pair with ruby maroon jewellery and a contrast dupatta for a regal, classic bridal look.' },
+    { name:'Powder Pink', hex:'#F4C7C3', sub:'Soft & romantic', note:'<strong>Styling Tip:</strong> Powder pink is THE trending bridal shade. White chikankari embroidery pops beautifully against blush. Pair with kundan or polki jewellery.' },
+    { name:'Butter Yellow', hex:'#F5E6A3', sub:'Warm & festive', note:'<strong>Styling Tip:</strong> Butter yellow gives a warm, celebratory feel — perfect for February. Style with emerald or meenakari jewellery for vibrant contrast.' },
+    { name:'Beige', hex:'#E8D5B7', sub:'Warm & understated', note:'<strong>Styling Tip:</strong> Beige/champagne = muted luxury, very Sabyasachi. Pair with antique gold or jadau jewellery and heavy ruby bangles.' },
+    { name:'Ruby Maroon', hex:'#8B1A2B', sub:'Bold & bridal', note:'<strong>Styling Tip:</strong> Deep ruby dye = classic red bridal lehenga with stunning white chikankari contrast. Pair with gold kundan jewellery.' },
+    { name:'Sage Green', hex:'#C5D5C0', sub:'Fresh & modern', note:'<strong>Styling Tip:</strong> Sage green is unique & modern. White embroidery looks like jaal work on pastel. Pair with gold or pearl jewellery.' },
+    { name:'Dusty Lilac', hex:'#D5C4E0', sub:'Ethereal & trendy', note:'<strong>Styling Tip:</strong> Lilac is a standout choice. Chikankari will appear almost silvery against it. Pair with diamond or AD jewellery.' },
+    { name:'Peach', hex:'#FCDBD2', sub:'Warm blush', note:'<strong>Styling Tip:</strong> Peach is warm, flattering on all skin tones. Pair with green meenakari or emerald jewellery for a royal combination.' },
+];
+const jewels = [
+    {name:'Ruby Maroon',color:'#8B1A1A'},{name:'Gold Kundan',color:'#C9A96E'},{name:'Emerald',color:'#2D6A4F'},
+    {name:'Pearl White',color:'#F0EDE5'},{name:'Polki Diamond',color:'#E8E0D0'},{name:'Rose Gold',color:'#B76E79'},
+];
+const refImages = [
+    {name:'Ivory + Ruby',hex:'#FFFFF0',file:'ivory_ruby_lehenga.jpg',desc:'White chikankari with maroon dupatta & kundan',swatches:['#FFFFF0','#8B1A2B','#C9A96E']},
+    {name:'Powder Pink',hex:'#F4C7C3',file:'powder_pink_lehenga.jpg',desc:'Blush pink base with white embroidery — romantic',swatches:['#F4C7C3','#F0EDE5','#C9A96E']},
+    {name:'Butter Yellow',hex:'#F5E6A3',file:'butter_yellow_lehenga.jpg',desc:'Golden-yellow with white threadwork — festive',swatches:['#F5E6A3','#C9A96E','#2D6A4F']},
+    {name:'Beige / Champagne',hex:'#E8D5B7',file:'beige_lehenga.jpg',desc:'Champagne with heritage chikankari — understated luxury',swatches:['#E8D5B7','#8B1A1A','#C9A96E']},
+];
+
+/* ═══ CANVAS-BASED SELECTIVE TINTING ═══ */
+const MAX_W = 900;                       // cap resolution for performance
+let slideData = [];                      // { canvas, ctx, origPixels, mask, w, h }
+let currentHex = '#FFFFF0';
+let sensitivity = 55;
+let imagesLoaded = 0;
+const slideEls = document.querySelectorAll('.carousel-slide');
+const totalSlides = slideEls.length;
+
+function smoothstep(lo, hi, x) {
+    const t = Math.max(0, Math.min(1, (x - lo) / (hi - lo)));
+    return t * t * (3 - 2 * t);
+}
+
+function buildMask(orig, len, sens) {
+    /* sens 15-85: higher → more pixels tinted */
+    const lightThresh = 0.82 - sens * 0.004;   // ~0.76 at 15  →  ~0.48 at 85
+    const satThresh   = 0.10 + sens * 0.004;   // ~0.16 at 15  →  ~0.44 at 85
+    const mask = new Float32Array(len);
+    for (let i = 0; i < len; i++) {
+        const r = orig[i*4], g = orig[i*4+1], b = orig[i*4+2];
+        const mx = Math.max(r,g,b), mn = Math.min(r,g,b);
+        const l = (mx + mn) / 510;
+        const d = mx - mn;
+        const s = d === 0 ? 0 : (l > 0.5 ? d / (510 - mx - mn) : d / (mx + mn));
+        const lf = smoothstep(lightThresh - 0.12, lightThresh + 0.12, l);
+        const sf = smoothstep(satThresh + 0.12, satThresh - 0.12, s);
+        mask[i] = lf * sf;
+    }
+    return mask;
+}
+
+function initSlide(idx) {
+    const slide = slideEls[idx];
+    const canvas = slide.querySelector('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+        let w = img.naturalWidth, h = img.naturalHeight;
+        if (w > MAX_W) { h = Math.round(h * MAX_W / w); w = MAX_W; }
+        canvas.width = w; canvas.height = h;
+        ctx.drawImage(img, 0, 0, w, h);
+        const id = ctx.getImageData(0, 0, w, h);
+        const orig = new Uint8ClampedArray(id.data);
+        const mask = buildMask(orig, w * h, sensitivity);
+        slideData[idx] = { canvas, ctx, orig, mask, w, h };
+        imagesLoaded++;
+        document.getElementById('loadingText').textContent = `Loading images… ${imagesLoaded}/${totalSlides}`;
+        if (imagesLoaded === totalSlides) {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+            applyTintAll();
+        }
+    };
+    img.onerror = () => {
+        /* fallback: leave canvas empty with message */
+        canvas.width = 400; canvas.height = 533;
+        const ctx2 = canvas.getContext('2d');
+        ctx2.fillStyle = '#222'; ctx2.fillRect(0,0,400,533);
+        ctx2.fillStyle = '#666'; ctx2.font = '14px Inter'; ctx2.textAlign = 'center';
+        ctx2.fillText('Image not found', 200, 270);
+        slideData[idx] = null;
+        imagesLoaded++;
+        if (imagesLoaded === totalSlides) document.getElementById('loadingOverlay').classList.add('hidden');
+    };
+    img.src = slide.dataset.src;
+}
+
+function applyTint(idx, hex) {
+    const sd = slideData[idx];
+    if (!sd) return;
+    const tr = parseInt(hex.slice(1,3),16)/255;
+    const tg = parseInt(hex.slice(3,5),16)/255;
+    const tb = parseInt(hex.slice(5,7),16)/255;
+    const id = sd.ctx.createImageData(sd.w, sd.h);
+    const out = id.data;
+    const orig = sd.orig;
+    const mask = sd.mask;
+    const n = sd.w * sd.h;
+    for (let i = 0; i < n; i++) {
+        const p = i * 4;
+        const m = mask[i];
+        if (m < 0.01) {
+            out[p]   = orig[p];
+            out[p+1] = orig[p+1];
+            out[p+2] = orig[p+2];
+        } else {
+            /* lerp(1, tintChannel, mask) * original  →  multiply blend only on masked area */
+            out[p]   = Math.round(orig[p]   * (1 - m + tr * m));
+            out[p+1] = Math.round(orig[p+1] * (1 - m + tg * m));
+            out[p+2] = Math.round(orig[p+2] * (1 - m + tb * m));
+        }
+        out[p+3] = 255;
+    }
+    sd.ctx.putImageData(id, 0, 0);
+}
+
+function applyTintAll() {
+    for (let i = 0; i < totalSlides; i++) applyTint(i, currentHex);
+}
+
+function rebuildMasks() {
+    for (let i = 0; i < totalSlides; i++) {
+        const sd = slideData[i];
+        if (!sd) continue;
+        sd.mask = buildMask(sd.orig, sd.w * sd.h, sensitivity);
+    }
+    applyTintAll();
+}
+
+// Init all slides
+for (let i = 0; i < totalSlides; i++) initSlide(i);
+
+/* ═══ CAROUSEL NAVIGATION ═══ */
+let currentSlide = 0;
+const track = document.getElementById('carouselTrack');
+const dotsContainer = document.getElementById('carouselDots');
+for (let i = 0; i < totalSlides; i++) {
+    const dot = document.createElement('button');
+    dot.className = 'carousel-dot' + (i===0?' active':'');
+    dot.addEventListener('click', () => goToSlide(i));
+    dotsContainer.appendChild(dot);
+}
+function goToSlide(idx) {
+    currentSlide = ((idx % totalSlides) + totalSlides) % totalSlides;
+    track.style.transform = `translateX(-${currentSlide*100}%)`;
+    document.getElementById('slideCounter').textContent = `${currentSlide+1} / ${totalSlides}`;
+    document.querySelectorAll('.carousel-dot').forEach((d,i) => d.classList.toggle('active', i===currentSlide));
+}
+document.getElementById('prevBtn').addEventListener('click', () => goToSlide(currentSlide-1));
+document.getElementById('nextBtn').addEventListener('click', () => goToSlide(currentSlide+1));
+
+// Touch
+let ts=0,td=0,drag=false;
+const car = document.getElementById('carousel');
+car.addEventListener('touchstart',e=>{ts=e.touches[0].clientX;drag=true;track.classList.add('dragging')},{passive:true});
+car.addEventListener('touchmove',e=>{if(!drag)return;td=e.touches[0].clientX-ts;track.style.transform=`translateX(${-currentSlide*100+(td/car.offsetWidth)*100}%)`},{passive:true});
+car.addEventListener('touchend',()=>{drag=false;track.classList.remove('dragging');Math.abs(td)>50?goToSlide(td>0?currentSlide-1:currentSlide+1):goToSlide(currentSlide);td=0});
+// Mouse drag
+let ms=0,md=0,mDrag=false;
+car.addEventListener('mousedown',e=>{ms=e.clientX;mDrag=true;track.classList.add('dragging');e.preventDefault()});
+car.addEventListener('mousemove',e=>{if(!mDrag)return;md=e.clientX-ms;track.style.transform=`translateX(${-currentSlide*100+(md/car.offsetWidth)*100}%)`});
+car.addEventListener('mouseup',()=>{if(!mDrag)return;mDrag=false;track.classList.remove('dragging');Math.abs(md)>50?goToSlide(md>0?currentSlide-1:currentSlide+1):goToSlide(currentSlide);md=0});
+car.addEventListener('mouseleave',()=>{if(mDrag){mDrag=false;track.classList.remove('dragging');goToSlide(currentSlide);md=0}});
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')goToSlide(currentSlide-1);if(e.key==='ArrowRight')goToSlide(currentSlide+1)});
+
+/* ═══ BUILD UI ═══ */
+const presetGrid = document.getElementById('presetGrid');
+presets.forEach((p,i) => {
+    const btn = document.createElement('button');
+    btn.className = 'preset-btn'+(i===0?' active':'');
+    btn.innerHTML = `<div class="preset-swatch" style="background:${p.hex}"></div><div class="preset-label">${p.name}<small>${p.sub}</small></div>`;
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        applyColor(p.hex, p.name, p.note);
+    });
+    presetGrid.appendChild(btn);
+});
+
+const jewelOptions = document.getElementById('jewelOptions');
+jewels.forEach((j,i) => {
+    const btn = document.createElement('button');
+    btn.className = 'jewel-btn'+(i===0?' active':'');
+    btn.innerHTML = `<span class="jewel-dot" style="background:${j.color}"></span>${j.name}`;
+    btn.addEventListener('click', () => { document.querySelectorAll('.jewel-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); });
+    jewelOptions.appendChild(btn);
+});
+
+const refGrid = document.getElementById('refGrid');
+refImages.forEach(ref => {
+    const card = document.createElement('div');
+    card.className = 'ref-card';
+    card.innerHTML = `<img src="${ref.file}" alt="${ref.name}" onerror="this.style.background='var(--surface2)'"/><div class="ref-info"><h4>${ref.name}</h4><p>${ref.desc}</p><div class="ref-swatch-row">${ref.swatches.map(s=>`<span style="background:${s}"></span>`).join('')}</div></div>`;
+    card.addEventListener('click', () => {
+        const preset = presets.find(p=>p.hex===ref.hex)||presets[0];
+        document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('active'));
+        applyColor(ref.hex, ref.name, preset.note);
+    });
+    refGrid.appendChild(card);
+});
+
+/* ═══ APPLY COLOR ═══ */
+let rafId = null;
+function applyColor(hex, name, note) {
+    currentHex = hex;
+    document.getElementById('colorName').textContent = name||'Custom';
+    document.getElementById('hexDisplay').textContent = hex.toUpperCase();
+    document.getElementById('badgeDot').style.background = hex;
+    document.getElementById('colorPicker').value = hex;
+    document.getElementById('hexInput').value = hex.toUpperCase();
+    const hsl = hexToHSL(hex);
+    document.getElementById('hueSlider').value = hsl.h;
+    document.getElementById('satSlider').value = hsl.s;
+    document.getElementById('lightSlider').value = hsl.l;
+    document.getElementById('hueVal').textContent = hsl.h+'°';
+    document.getElementById('satVal').textContent = hsl.s+'%';
+    document.getElementById('lightVal').textContent = hsl.l+'%';
+    if (note) document.getElementById('styleNote').innerHTML = note;
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(() => applyTintAll());
+}
+
+const customNote = '<strong>Custom Shade:</strong> Only the white lehenga fabric is tinted. Adjust the sensitivity slider if the colour bleeds onto the background or misses fabric edges.';
+
+document.getElementById('colorPicker').addEventListener('input', e => {
+    document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('active'));
+    applyColor(e.target.value, 'Custom', customNote);
+});
+document.getElementById('hexInput').addEventListener('input', e => {
+    if (/^#[0-9A-Fa-f]{6}$/.test(e.target.value)) {
+        document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('active'));
+        applyColor(e.target.value, 'Custom', customNote);
+    }
+});
+['hueSlider','satSlider','lightSlider'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => {
+        const h=+document.getElementById('hueSlider').value, s=+document.getElementById('satSlider').value, l=+document.getElementById('lightSlider').value;
+        document.getElementById('hueVal').textContent=h+'°';
+        document.getElementById('satVal').textContent=s+'%';
+        document.getElementById('lightVal').textContent=l+'%';
+        document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('active'));
+        applyColor(hslToHex(h,s,l), 'Custom', customNote);
+    });
+});
+document.getElementById('sensitivitySlider').addEventListener('input', e => {
+    sensitivity = +e.target.value;
+    document.getElementById('sensVal').textContent = sensitivity+'%';
+    rebuildMasks();
+});
+
+/* ═══ COLOR UTILS ═══ */
+function hexToHSL(hex){let r=parseInt(hex.slice(1,3),16)/255,g=parseInt(hex.slice(3,5),16)/255,b=parseInt(hex.slice(5,7),16)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),h,s,l=(mx+mn)/2;if(mx===mn){h=s=0}else{let d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);switch(mx){case r:h=((g-b)/d+(g<b?6:0))/6;break;case g:h=((b-r)/d+2)/6;break;case b:h=((r-g)/d+4)/6;break}}return{h:Math.round(h*360),s:Math.round(s*100),l:Math.round(l*100)}}
+function hslToHex(h,s,l){s/=100;l/=100;let c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs(h/60%2-1)),m=l-c/2,r,g,b;if(h<60){r=c;g=x;b=0}else if(h<120){r=x;g=c;b=0}else if(h<180){r=0;g=c;b=x}else if(h<240){r=0;g=x;b=c}else if(h<300){r=x;g=0;b=c}else{r=c;g=0;b=x}r=Math.round((r+m)*255);g=Math.round((g+m)*255);b=Math.round((b+m)*255);return'#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('')}
+</script>
+</body>
+</html>
